@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Adaptivní tóny",
       "blacks": "Černé",
       "brightness": "Jas",
       "contrast": "Kontrast",

@@ -42,6 +42,7 @@ export interface CopyPasteSettings {
 }
 
 export enum BasicAdjustment {
+  AdaptiveTone = 'adaptiveTone',
   Blacks = 'blacks',
   Brightness = 'brightness',
   Contrast = 'contrast',
@@ -310,6 +311,7 @@ export interface ParametricCurve {
 export interface Adjustments {
   activeTools: ActiveTools;
   [index: string]: any;
+  adaptiveTone: number;
   aiDenoiseAmount: number;
   aiDenoiseDetail: number;
   aiDenoiseEnabled: boolean;
@@ -949,6 +951,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
   basic: [
     { label: 'adjustments.basic.toneMapper', keys: ['toneMapper'] },
     { label: 'adjustments.basic.exposure', keys: [BasicAdjustment.Exposure] },
+    { label: 'adjustments.basic.adaptiveTone', keys: [BasicAdjustment.AdaptiveTone] },
     { label: 'adjustments.basic.contrast', keys: [BasicAdjustment.Contrast] },
     { label: 'adjustments.basic.highlights', keys: [BasicAdjustment.Highlights] },
     { label: 'adjustments.basic.shadows', keys: [BasicAdjustment.Shadows] },
@@ -1157,6 +1160,7 @@ export const ADJUSTMENT_GROUPS: Record<string, AdjustmentGroup[]> = {
 
 export const SPEED_EDIT_ADJUSTMENTS = [
   { id: BasicAdjustment.Exposure, label: 'adjustments.basic.exposure' },
+  { id: BasicAdjustment.AdaptiveTone, label: 'adjustments.basic.adaptiveTone' },
   { id: BasicAdjustment.Contrast, label: 'adjustments.basic.contrast' },
   { id: BasicAdjustment.Highlights, label: 'adjustments.basic.highlights' },
   { id: BasicAdjustment.Shadows, label: 'adjustments.basic.shadows' },
@@ -1240,6 +1244,7 @@ export const ADJUSTMENT_SECTIONS: Sections = {
     BasicAdjustment.Whites,
     BasicAdjustment.Blacks,
     BasicAdjustment.Exposure,
+    BasicAdjustment.AdaptiveTone,
     'toneMapper',
   ],
   curves: ['curves', 'pointCurves', 'parametricCurve', 'curveMode'],

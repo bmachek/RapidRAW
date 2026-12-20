@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "自适应色调",
       "blacks": "黑色",
       "brightness": "亮度",
       "contrast": "对比度",

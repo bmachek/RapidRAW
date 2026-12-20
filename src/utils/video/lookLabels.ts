@@ -11,6 +11,7 @@ const generated = (entries: Array<[string, Array<string>]>) =>
 
 const LABELS: Record<string, Array<ParseKeys>> = {
   exposure: ['adjustments.basic.exposure'],
+  adaptiveTone: ['adjustments.basic.adaptiveTone'],
   brightness: ['adjustments.basic.brightness'],
   contrast: ['adjustments.basic.contrast'],
   highlights: ['adjustments.basic.highlights'],

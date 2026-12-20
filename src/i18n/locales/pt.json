@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Tom Adaptativo",
       "blacks": "Pretos",
       "brightness": "Brilho",
       "contrast": "Contraste",

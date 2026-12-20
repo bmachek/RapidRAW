@@ -272,6 +272,7 @@ pub fn auto_results_to_json(
         "shadows": c(results.shadows),
         "whites": c(results.whites),
         "blacks": c(results.blacks),
+        "adaptiveTone": 0.0,
         "vibrance": c(results.vibrancy),
         "clarity": c(results.clarity),
         "dehaze": c(results.dehaze),

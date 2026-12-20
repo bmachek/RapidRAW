@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "アダプティブトーン",
       "blacks": "黒レベル",
       "brightness": "明るさ",
       "contrast": "コントラスト",

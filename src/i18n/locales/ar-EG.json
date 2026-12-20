@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "درجات تكيفية",
       "blacks": "السواد",
       "brightness": "السطوع",
       "contrast": "التباين",

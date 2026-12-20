@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Adaptive Tonwerte",
       "blacks": "Schwarz",
       "brightness": "Helligkeit",
       "contrast": "Kontrast",

@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Adaptyvūs tonai",
       "blacks": "Juodi tonai",
       "brightness": "Šviesumas",
       "contrast": "Kontrastas",

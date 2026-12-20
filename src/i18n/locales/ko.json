@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "적응형 톤",
       "blacks": "블랙",
       "brightness": "밝기",
       "contrast": "대비",

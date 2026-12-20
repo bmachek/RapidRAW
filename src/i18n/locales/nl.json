@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Adaptieve toon",
       "blacks": "Zwarttinten",
       "brightness": "Helderheid",
       "contrast": "Contrast",

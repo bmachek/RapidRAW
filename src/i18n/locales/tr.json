@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Uyarlanabilir Ton",
       "blacks": "Siyahlar",
       "brightness": "Parlaklık",
       "contrast": "Kontrast",

@@ -53,6 +53,7 @@ const KEY_NAMES: Record<string, string> = {
   vignetteRoundness: 'Vignette Roundness',
   dehaze: 'Dehaze',
   exposure: 'Exposure',
+  adaptiveTone: 'Adaptive Tone',
   blacks: 'Blacks',
   whites: 'Whites',
   shadows: 'Shadows',

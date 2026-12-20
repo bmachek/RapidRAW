@@ -18,6 +18,8 @@ interface ToneMapperSwitchProps {
   onMapperChange: (mapper: string) => void;
   exposureValue: number;
   onExposureChange: (value: number) => void;
+  adaptiveToneValue: number;
+  onAdaptiveToneChange: (value: number) => void;
   onDragStateChange?: (isDragging: boolean) => void;
 }
 
@@ -26,6 +28,8 @@ const ToneMapperSwitch = ({
   onMapperChange,
   exposureValue,
   onExposureChange,
+  adaptiveToneValue,
+  onAdaptiveToneChange,
   onDragStateChange,
 }: ToneMapperSwitchProps) => {
   const { t } = useTranslation();
@@ -50,6 +54,7 @@ const ToneMapperSwitch = ({
   const handleReset = () => {
     onMapperChange('basic');
     onExposureChange(0);
+    onAdaptiveToneChange(0);
   };
 
   return (
@@ -100,6 +105,18 @@ const ToneMapperSwitch = ({
             trackClassName="bg-surface"
             onDragStateChange={onDragStateChange}
           />
+          <Slider
+            label={t('adjustments.basic.adaptiveTone')}
+            max={100}
+            min={0}
+            onChange={(e) => onAdaptiveToneChange(Number(e.target.value))}
+            speedEditId={BasicAdjustment.AdaptiveTone}
+            step={1}
+            resetKey="adaptiveTone"
+            value={adaptiveToneValue}
+            trackClassName="bg-surface"
+            onDragStateChange={onDragStateChange}
+          />
         </div>
       </div>
     </div>
@@ -132,23 +149,40 @@ function BasicAdjustments({
   return (
     <div>
       {hideTonemapper ? (
-        <Slider
-          resetKey="exposure"
-          label={t('adjustments.basic.exposure')}
-          max={5}
-          min={-5}
-          onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Exposure, e.target.value)}
-          speedEditId={BasicAdjustment.Exposure}
-          step={0.01}
-          value={adjustments.exposure}
-          onDragStateChange={onDragStateChange}
-        />
+        <>
+          <Slider
+            resetKey="exposure"
+            label={t('adjustments.basic.exposure')}
+            max={5}
+            min={-5}
+            onChange={(e: any) => handleAdjustmentChange(BasicAdjustment.Exposure, e.target.value)}
+            speedEditId={BasicAdjustment.Exposure}
+            step={0.01}
+            value={adjustments.exposure}
+            onDragStateChange={onDragStateChange}
+          />
+          {!isForMask && (
+            <Slider
+              resetKey="adaptiveTone"
+              label={t('adjustments.basic.adaptiveTone')}
+              max={100}
+              min={0}
+              onChange={(e) => handleAdjustmentChange(BasicAdjustment.AdaptiveTone, e.target.value)}
+              speedEditId={BasicAdjustment.AdaptiveTone}
+              step={1}
+              value={adjustments.adaptiveTone}
+              onDragStateChange={onDragStateChange}
+            />
+          )}
+        </>
       ) : (
         <ToneMapperSwitch
           selectedMapper={adjustments.toneMapper || 'agx'}
           onMapperChange={handleToneMapperChange}
           exposureValue={adjustments.exposure}
           onExposureChange={(value) => handleAdjustmentChange(BasicAdjustment.Exposure, value)}
+          adaptiveToneValue={adjustments.adaptiveTone}
+          onAdaptiveToneChange={(value) => handleAdjustmentChange(BasicAdjustment.AdaptiveTone, value)}
           onDragStateChange={onDragStateChange}
         />
       )}

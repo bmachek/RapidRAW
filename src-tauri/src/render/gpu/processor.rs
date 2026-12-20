@@ -699,7 +699,7 @@ impl GpuProcessor {
         let hz_coarse = reuse("Haze Coarse", hcw, hch);
         drop(scratch);
         let haze = make_view("Haze Coeffs", hw, hh);
-        let airlight = make_view("Haze Airlight", 3, 1);
+        let airlight = make_view("Haze Airlight", 4, 1);
 
         let params_tonal = make_params(GF_TONAL_RADIUS, GF_TONAL_EPS, 1.0);
         let params_tb_fine = make_params(TB_FINE_RADIUS, TB_FINE_RANGE, TB_FINE_DIV as f32);

@@ -111,8 +111,8 @@ struct GlobalAdjustments {
     color_grading_global: ColorGradeSettings,
     color_grading_blending: f32,
     color_grading_balance: f32,
-    _pad2: f32,
-    _pad3: f32,
+    adaptive_tone: f32,
+    baseline_exposure: f32,
 
     color_calibration: ColorCalibrationSettings,
 
@@ -328,6 +328,17 @@ const BLACK_FLOOR_SPREAD: f32 = 0.05;
 const BLACK_TOE: f32 = 0.5;
 const BLACK_TOE_END: f32 = 0.3;
 const BLACK_TOE_GAIN: f32 = 16.0;
+const ADAPT_KEY: f32 = -2.4739;
+const ADAPT_RAISE: f32 = 0.75;
+const ADAPT_RAISE_MAX: f32 = 2.5;
+const ADAPT_LOWER: f32 = 0.15;
+const ADAPT_LOWER_MAX: f32 = 0.5;
+const ADAPT_HIGH_RANGE: f32 = 2.0;
+const ADAPT_HEADROOM: f32 = 0.3;
+const ADAPT_LOW_RANGE_MIN: f32 = 3.0;
+const ADAPT_LOW_RANGE_MAX: f32 = 3.6;
+const ADAPT_HIGH_EXPAND: f32 = 1.4;
+const ADAPT_LOW_EXPAND: f32 = 1.15;
 
 override HIGH_PRECISION_OUTPUT: u32 = 0u;
 override FEATURES: u32 = 0xFFFFFFFFu;
@@ -620,7 +631,7 @@ fn highlight_shift(level: f32, hl: f32, white_level: f32, clipped: f32) -> f32 {
     var shift = tone_lift(-hl, tone_ramp(level - HIGHLIGHT_PIVOT, HIGHLIGHT_KNEE), HIGHLIGHT_PULL, HIGHLIGHT_PUSH, HIGHLIGHT_MAX, HIGHLIGHT_PUSH_MAX);
     if (shift > 0.0) {
         let at_white = tone_lift(-hl, tone_ramp(white_level - HIGHLIGHT_PIVOT, HIGHLIGHT_KNEE), HIGHLIGHT_PULL, HIGHLIGHT_PUSH, HIGHLIGHT_MAX, HIGHLIGHT_PUSH_MAX);
-        let ceiling = select(HIGHLIGHT_CEILING, AGX_WHITE_LEVEL + HIGHLIGHT_CEILING, has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u);
+        let ceiling = mapper_ceiling();
         let pinned = clamp((white_level - ceiling) / max(at_white, TONE_FLOOR), 0.0, 1.0);
         let dull = clamp(ceiling - white_level, 0.0, 1.0);
         shift *= mix(1.0, max(pinned, dull), smoothstep(white_level - HIGHLIGHT_SHOULDER, white_level, level));
@@ -638,6 +649,46 @@ fn toned_key(key: f32, white_level: f32) -> f32 {
     let sh = clamp(adjustments.global.shadows * TONE_HS_UNIT, -TONE_MAX, TONE_MAX);
     let level = key - highlight_shift(key, hl, white_level, 0.0);
     return level + shadow_shift(level, key, sh);
+}
+
+fn mapper_ceiling() -> f32 {
+    return select(HIGHLIGHT_CEILING, AGX_WHITE_LEVEL + HIGHLIGHT_CEILING, has_feature(F_AGX) && adjustments.global.tonemapper_mode == 1u);
+}
+
+fn adaptive_bend(x: f32, range: f32, range_min: f32, range_max: f32, expand: f32) -> f32 {
+    let ratio = clamp(range, range_min, range_max) / range;
+    if (ratio >= 1.0) {
+        return x * min(ratio, expand);
+    }
+    return x / (1.0 + x * (1.0 / ratio - 1.0) / range);
+}
+
+fn adaptive_shift(level: f32, black_fade: f32) -> f32 {
+    let key = textureLoad(airlight_texture, vec2<i32>(2, 0), 0).w;
+    let ends = textureLoad(airlight_texture, vec2<i32>(3, 0), 0).xy + adjustments.global.exposure;
+    let off = ADAPT_KEY - key - adjustments.global.baseline_exposure;
+    let limit = select(ADAPT_LOWER_MAX, ADAPT_RAISE_MAX, off > 0.0);
+    let exposure = limit * tanh(off * select(ADAPT_LOWER, ADAPT_RAISE, off > 0.0) / limit);
+    let x = level + exposure - ADAPT_KEY;
+    var bent = 0.0;
+    if (x > 0.0) {
+        let ceiling = mapper_ceiling() + log2(max(adjustments.global.hdr_headroom, 1.0)) - ADAPT_HEADROOM * f32(adjustments.global.is_raw_image) - ADAPT_KEY;
+        bent = adaptive_bend(x, max(ends.y + exposure - ADAPT_KEY, 1.0), ADAPT_HIGH_RANGE, ceiling, ADAPT_HIGH_EXPAND) - x;
+    } else {
+        bent = -adaptive_bend(-x, max(ADAPT_KEY - ends.x - exposure, 1.0), ADAPT_LOW_RANGE_MIN, ADAPT_LOW_RANGE_MAX, ADAPT_LOW_EXPAND) - x;
+        bent *= select(1.0, black_fade, bent > 0.0);
+    }
+    return adjustments.global.adaptive_tone * (exposure + bent);
+}
+
+fn apply_adaptive_tone(color: vec3<f32>, detail: f32) -> vec3<f32> {
+    let luma = get_luma(max(color, vec3<f32>(0.0)));
+    if (luma < TONE_FLOOR) {
+        return color;
+    }
+    let log_luma = log2(luma);
+    let region = log_luma - TONE_DETAIL_KEEP * shape_detail(detail, TONE_DETAIL_SIGMA);
+    return color * exp2(adaptive_shift(region, smoothstep(SHADOW_BLACK_LO, SHADOW_BLACK_HI, log_luma)));
 }
 
 fn srgb_saturation(color: vec3<f32>) -> f32 {
@@ -1991,12 +2042,18 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     composite_rgb_linear = apply_white_balance(composite_rgb_linear, t_wb_log_gains);
     composite_rgb_linear = apply_centre_tonal_and_color(composite_rgb_linear, adjustments.global.centre, vec2<f32>(adjustments.global.centre_x, adjustments.global.centre_y), absolute_coord_i);
     let tone_stats = textureLoad(airlight_texture, vec2<i32>(2, 0), 0);
-    let white_level = tone_stats.x + t_exposure;
+    var white_level = tone_stats.x + t_exposure;
     let tone_broad = sampled_base.tone_detail * max(detail_core(sampled_base.tone_detail, LC_BROAD_CORE), textured);
+    var stats_exposure = vec2<f32>(adjustments.global.exposure);
+    if (adjustments.global.adaptive_tone > 0.0) {
+        composite_rgb_linear = apply_adaptive_tone(composite_rgb_linear, detail_fine + lc_log_gain + tone_broad);
+        stats_exposure += vec2<f32>(adaptive_shift(tone_stats.w + stats_exposure.x, 1.0), adaptive_shift(tone_stats.z + stats_exposure.y, 1.0));
+        white_level += stats_exposure.y - adjustments.global.exposure;
+    }
     let toned = apply_tonal_adjustments(composite_rgb_linear, detail_fine + lc_log_gain, detail_broad, tone_broad, sampled_base.clipped, t_highlights, t_shadows, white_level);
     var contrast_key = 0.0;
     if (t_contrast != 0.0) {
-        contrast_key = toned_key(tone_stats.w + adjustments.global.exposure, tone_stats.x + adjustments.global.exposure);
+        contrast_key = toned_key(tone_stats.w + stats_exposure.x, tone_stats.x + stats_exposure.y);
     }
     composite_rgb_linear = apply_contrast(toned.rgb, t_contrast, contrast_key);
     composite_rgb_linear = apply_tone_ends(composite_rgb_linear, toned.w, detail_fine + lc_log_gain, tone_broad, t_highlights, t_whites, t_blacks);

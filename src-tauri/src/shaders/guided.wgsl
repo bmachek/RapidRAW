@@ -186,6 +186,10 @@ const TB_CLIP_LO: f32 = 0.0005;
 const TB_CLIP_HI: f32 = 0.0015;
 const TB_FOOTAGE_WHITE: f32 = 24.0;
 const TB_FOOTAGE_KEY: f32 = -2.4739;
+const TB_FOOTAGE_LOW: f32 = -8.5;
+const TB_FOOTAGE_HIGH: f32 = 0.0;
+const TB_LOW_SHARE: f32 = 0.02;
+const TB_HIGH_SHARE: f32 = 0.99;
 const TB_CLIP_HEADROOM: f32 = 8.0;
 const TB_CLIP_NEAR_LO: f32 = 0.25;
 const TB_CLIP_NEAR_HI: f32 = 1.0;
@@ -400,6 +404,18 @@ var<workgroup> tb_hist: array<atomic<u32>, 72>;
 var<workgroup> tb_peaks: array<f32, 256>;
 var<workgroup> tb_clipped: atomic<u32>;
 
+fn tb_percentile(share: f32, counted: f32) -> f32 {
+    var below = 0.0;
+    for (var i = 0; i < 72; i = i + 1) {
+        let bin = f32(atomicLoad(&tb_hist[i]));
+        if (counted > 0.0 && below + bin >= share * counted) {
+            return TB_KEY_LO + (f32(i) + (share * counted - below) / max(bin, 1.0)) * 0.25;
+        }
+        below += bin;
+    }
+    return TB_KEY_LO;
+}
+
 @compute @workgroup_size(256, 1, 1)
 fn tb_peak(@builtin(local_invocation_index) li: u32) {
     if (li < 72u) {
@@ -445,16 +461,9 @@ fn tb_peak(@builtin(local_invocation_index) li: u32) {
     for (var i = 0; i < 72; i = i + 1) {
         counted += f32(atomicLoad(&tb_hist[i]));
     }
-    var key = TB_KEY_LO;
-    var below = 0.0;
-    for (var i = 0; i < 72; i = i + 1) {
-        let bin = f32(atomicLoad(&tb_hist[i]));
-        if (counted > 0.0 && below + bin >= 0.5 * counted) {
-            key = TB_KEY_LO + (f32(i) + (0.5 * counted - below) / max(bin, 1.0)) * 0.25;
-            break;
-        }
-        below += bin;
-    }
+    var key = tb_percentile(0.5, counted);
+    var low = tb_percentile(TB_LOW_SHARE, counted);
+    var high = tb_percentile(TB_HIGH_SHARE, counted);
     let clipped = f32(atomicLoad(&tb_clipped));
     var confidence = smoothstep(TB_CLIP_LO, TB_CLIP_HI, clipped / f32(count));
     var white = peak + (1.0 - confidence) * TB_CLIP_HEADROOM;
@@ -462,8 +471,11 @@ fn tb_peak(@builtin(local_invocation_index) li: u32) {
         confidence = 0.0;
         white = TB_FOOTAGE_WHITE;
         key = TB_FOOTAGE_KEY;
+        low = TB_FOOTAGE_LOW;
+        high = TB_FOOTAGE_HIGH;
     }
     textureStore(dst, vec2<u32>(2u, 0u), vec4<f32>(white, confidence, peak, key));
+    textureStore(dst, vec2<u32>(3u, 0u), vec4<f32>(low, high, 0.0, 0.0));
 }
 
 @compute @workgroup_size(8, 8, 1)

@@ -1,6 +1,7 @@
 {
   "adjustments": {
     "basic": {
+      "adaptiveTone": "Adaptiv ton",
       "blacks": "Svarta toner",
       "brightness": "Ljusstyrka",
       "contrast": "Kontrast",

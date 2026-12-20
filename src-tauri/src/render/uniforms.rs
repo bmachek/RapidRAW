@@ -153,8 +153,8 @@ pub struct GlobalAdjustments {
     pub color_grading_global: ColorGradeSettings,
     pub color_grading_blending: f32,
     pub color_grading_balance: f32,
-    _pad2: f32,
-    _pad3: f32,
+    pub adaptive_tone: f32,
+    pub baseline_exposure: f32,
 
     pub color_calibration: ColorCalibrationSettings,
 
@@ -256,6 +256,7 @@ struct AdjustmentScales {
     shadows: f32,
     whites: f32,
     blacks: f32,
+    adaptive_tone: f32,
     saturation: f32,
     vibrance: f32,
 
@@ -306,6 +307,7 @@ const SCALES: AdjustmentScales = AdjustmentScales {
     shadows: 120.0,
     whites: 40.0,
     blacks: 40.0,
+    adaptive_tone: 100.0,
     saturation: 100.0,
     vibrance: 100.0,
 
@@ -827,8 +829,8 @@ fn get_global_adjustments_from_json(
         } else {
             0.0
         },
-        _pad2: 0.0,
-        _pad3: 0.0,
+        adaptive_tone: get_val("basic", "adaptiveTone", SCALES.adaptive_tone, None),
+        baseline_exposure,
 
         color_calibration: color_cal_settings,
 
